@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Tez Yugur</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#123}canvas{display:block;touch-action:none}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById("c"), g = c.getContext("2d");
+if (window.Telegram) { const t = Telegram.WebApp; t.ready(); t.expand(); if (t.disableVerticalSwipes) t.disableVerticalSwipes(); }
+let W, H;
+function olcham() { W = c.width = innerWidth; H = c.height = innerHeight; }
+onresize = olcham; olcham();
+
+let y = 0, vy = 0, sakrashlar = 0, narsalar = [], tanga = 0, jon = 2, vaqt = 1, himoya = 0;
+let holat = "boshlash", oldingi = 0, yurish = 0;
+// yurish: bosib o'tilgan yo'l, tezlikni oshiradi
+const qorlar = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3 }));
+
+function boshla() {
+  y = vy = sakrashlar = tanga = himoya = 0; jon = 2; vaqt = 1; narsalar = []; yurish = 0; holat = "oyin";
+}
+
+function doira(x, yy, r, rang) {
+  g.fillStyle = rang; g.beginPath(); g.arc(x, yy, r, 0, 7); g.fill();
+}
+
+function toglar(asos, baland, qadam, siljish, rang) {
+  g.fillStyle = rang;
+  for (let x = -(siljish % qadam) - qadam; x < W + qadam; x += qadam) {
+    g.beginPath(); g.moveTo(x - qadam * 0.3, asos); g.lineTo(x + qadam / 2, asos - baland); g.lineTo(x + qadam * 1.3, asos); g.fill();
+  }
+}
+
+function chiz(t) {
+  const dt = Math.min((t - oldingi) / 1000, 0.05); oldingi = t;
+  const u = Math.min(W, H) / 10, yer = H * 0.75, qx = W * 0.22;
+  const tezlik = u * (7 + Math.min(yurish / (u * 60), 5));
+  if (holat === "oyin") {
+    yurish += dt * tezlik;
+    vy -= u * 30 * dt; y += vy * dt;
+    if (y <= 0) { y = 0; vy = 0; sakrashlar = 0; }
+    himoya -= dt; vaqt -= dt;
+    if (vaqt <= 0) {
+      vaqt = 0.85 + Math.random() * 0.4;
+      if (Math.random() < 0.65) narsalar.push({ x: W + u, tosh: true, h: u * (Math.random() < 0.7 ? 0.4 : 2.4) });
+      else {
+        const h = u * (Math.random() < 0.5 ? 0.6 : 2.5);
+        for (let i = 0; i < 3; i++) narsalar.push({ x: W + u + i * u * 1.1, tosh: false, h });
+      }
+    }
+    for (const n of narsalar) {
+      n.x -= tezlik * dt;
+      if (Math.abs(n.x - qx) < u * 0.8 && Math.abs(y + u * 0.6 - n.h) < u * 0.85) {
+        if (!n.tosh) { n.olindi = true; tanga++; }
+        else if (himoya <= 0) { jon--; himoya = 1.5; }
+      }
+    }
+    narsalar = narsalar.filter(n => !n.olindi && n.x > -u);
+    if (jon <= 0) holat = "yutqazdi";
+    if (tanga >= 100) holat = "yutdi";
+  }
+
+  const osmon = g.createLinearGradient(0, 0, 0, yer);
+  osmon.addColorStop(0, "#3f6498"); osmon.addColorStop(1, "#dcebf7");
+  g.fillStyle = osmon; g.fillRect(0, 0, W, H);
+  doira(W * 0.7, H * 0.22, u * 0.8, "#fff");
+  toglar(yer, H * 0.25, u * 5, yurish * 0.1, "#9bbccb");
+  toglar(yer, H * 0.13, u * 3, yurish * 0.3, "#6f9aae");
+  g.fillStyle = "#f2f7fc"; g.fillRect(0, yer, W, H - yer);
+
+  for (const n of narsalar) {
+    const ny = yer - n.h;
+    if (n.tosh) { doira(n.x, ny, u * 0.5, n.h > u ? "#a93226" : "#6d7888"); doira(n.x, ny - u * 0.25, u * 0.3, "#fff"); }
+    else { doira(n.x, ny, u * 0.35, "#e0a100"); doira(n.x, ny, u * 0.22, "#ffd84d"); }
+  }
+
+  if (himoya <= 0 || Math.floor(himoya * 10) % 2) {
+    const py = yer - y - u * 0.6, qadam = y ? 0 : Math.sin(yurish / u * 4) * u * 0.15;
+    doira(qx - u * 0.3 + qadam, py + u * 0.55, u * 0.18, "#8a3b12");
+    doira(qx + u * 0.3 - qadam, py + u * 0.55, u * 0.18, "#8a3b12");
+    doira(qx, py, u * 0.6, "#ff8c32");
+    doira(qx + u * 0.15, py - u * 0.12, u * 0.14, "#fff"); doira(qx + u * 0.42, py - u * 0.12, u * 0.14, "#fff");
+    doira(qx + u * 0.18, py - u * 0.12, u * 0.07, "#000"); doira(qx + u * 0.45, py - u * 0.12, u * 0.07, "#000");
+    g.fillStyle = "#c0392b"; g.fillRect(qx - u * 0.5, py - u * 0.7, u, u * 0.3);
+  }
+
+  for (const q of qorlar) doira(q.x * W, (q.y * H + t * 0.01 * q.r) % H, q.r, "#fff");
+
+  g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "bold 24px sans-serif";
+  g.fillText("❤️ " + jon + "     🪙 " + tanga + " / 100", W / 2, H * 0.08);
+  if (holat !== "oyin") {
+    g.fillText({ boshlash: "Tez Yugur", yutqazdi: "O'yin tugadi!", yutdi: "Siz yutdingiz! 🎉" }[holat], W / 2, H * 0.36);
+    g.fillText("Boshlash uchun bosing", W / 2, H * 0.42);
+  }
+  requestAnimationFrame(chiz);
+}
+
+c.addEventListener("pointerdown", () => {
+  if (holat !== "oyin") boshla();
+  else if (sakrashlar < 2) { vy = Math.min(W, H) / 10 * 11; sakrashlar++; }
+});
+requestAnimationFrame(chiz);
+</script>
+</body>
+</html>
